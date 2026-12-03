@@ -1,6 +1,6 @@
 # How to turn your agent work into a benchmark task
 
-This procedure turns systems work that you finished with a coding agent (Claude Code, Codex or a similar agent) into a Φ-Bench task and a set of traces. The **task** is a package with its image, which another model can be given and scored on. A **trace** is the recorded conversation of one run on the task, starting with your own, and it is kept privately as training data.
+This procedure turns systems work that you finished with a coding agent (Claude Code, Codex or a similar agent) into a Φ-Bench task and a set of traces. The **task** is a package with its image, which another model can be given and scored on. A **trace** is the recorded conversation of one run on the task, starting with your own, and it is kept as training data in a public dataset.
 
 Any systems work that a program can check qualifies, such as a kernel made faster, a serving bug fixed or a feature added. Each step ends with an example from the task `mi210-jais3-moe-m256`, a speed task on AMD Instinct MI210 in the Hugging Face dataset `Erland/phibench-mi210-rows`, whose source is a GEAK agent run.
 
@@ -11,7 +11,7 @@ Any systems work that a program can check qualifies, such as a kernel made faste
 - The stored conversation in which you and the agent did the work.
 - Docker with `buildx`, or on a machine without Docker our Enroot builder (`enroot.py build`) or an Apptainer image translated from the Dockerfile.
 - For a speed task, the hardware that the task will state, with no other jobs on it while you measure.
-- This repository set up with `uv sync`, and `specs/local-roots.json` naming this machine's folders (README, Setup), for storing traces in step 6.
+- This repository set up with `uv sync`, and `specs/local-roots.json` naming this machine's folders (README, Setup), for storing traces in step 6; for your own session that is `CLAUDE_PROJECTS`, your `~/.claude/projects`.
 
 ## Step 1. Pick the work and decide its kind
 
@@ -97,9 +97,9 @@ Every run on the task becomes one record, starting with your own session and inc
 - **Cut the slice.** A session usually holds several pieces of work, so keep only the part from your request for this work to its end, with the failed attempts inside it. `python -m phibench_mi210.traces session-requests --session <file>` lists every request you typed with its uuid. Put the uuid of your request for this work and the uuid of your next request in the run sheet, and the converter keeps the lines from the first up to the second, without it, with the helper agents that started inside them. Your first request in the slice is stored as the record's prompt, and the record notes that it is not the task's instruction.
 - **Label the run.** Your own run is successful, because its result became the reference solution. A later run is labeled by the task's verifier, successful when its final reward is above 0 and unsuccessful when it is 0. A GEAK run is labeled by the independent check of its result. A run that was not a fair attempt, such as a setup error or a busy machine during timing, is invalid. The agent's own report never sets the label.
 - **Leave the raw files as they are.** The converter keeps every model call of an open model as sent, with its reasoning, and the harness's own log; the session files of Claude and Codex as they are, thinking included; and the final patch and each submission's diff and score. Do not edit or strip them first.
-- **Secrets are refused.** No tokens, passwords, API keys or proxy addresses with credentials may be stored. The converter refuses a run whose files hold one; blank the secret in the original and note it under `scrub` in the run sheet. Internal paths and node names may stay, because the trace dataset is private.
-- **Write the run sheet, then convert.** Describe every run in a run sheet (below), then run `python -m phibench_mi210.traces convert --sheet SHEET.json --out DATASET`. The converter writes one record per run, and puts every conversation in `conversation/chats/` of the record, one file per conversation, in the same message shape, whatever agent produced it. A Claude Code session or a Qwen run has one chat, and a GEAK run has one chat per agent, so the chat is in the same place and reads the same way for every source. The records go to the private dataset `Erland/rsi-traces`, never into the task package.
-- **Upload.** `uv run --with huggingface_hub python -m phibench_mi210.traces upload --out DATASET --message "<what changed>"` uploads the dataset folder with this machine's default Hugging Face login (run `hf auth login` once, with an account that can write to the dataset) and prints the account it used. It then checks that every file on Hugging Face has the same content as the local one and that the dataset is still private.
+- **Secrets are refused.** No tokens, passwords, API keys or proxy addresses with credentials may be stored. The converter refuses a run whose files hold one; blank the secret in the original and note it under `scrub` in the run sheet. Internal paths and node names stay, by decision, although the trace dataset is public (ADR 0009), so leave out a run whose files hold anything you would not publish.
+- **Write the run sheet, then convert.** Describe every run in a run sheet (below), then run `python -m phibench_mi210.traces convert --sheet SHEET.json --out DATASET`. The converter writes one record per run, and puts every conversation in `conversation/chats/` of the record, one file per conversation, in the same message shape, whatever agent produced it. A Claude Code session or a Qwen run has one chat, and a GEAK run has one chat per agent, so the chat is in the same place and reads the same way for every source. The records go to the public dataset `Erland/rsi-traces`, never into the task package.
+- **Upload.** `uv run --with huggingface_hub python -m phibench_mi210.traces upload --out DATASET --message "<what changed>"` uploads the dataset folder with this machine's default Hugging Face login (run `hf auth login` once, with an account that can write to the dataset) and prints the account it used. It then checks that every file on Hugging Face has the same content as the local one and says whether the dataset is public or private.
 
 **The run sheet.** A run sheet is a JSON file that lists the runs to convert and states, for each run, the facts that its folder does not hold. The converter reads everything else from the run folder, such as the conversation, the submissions and the final score. Write the sheet before converting and commit it in `specs/`, so that every record can be traced to the sheet that produced it. The sheet names the machine that holds the run folders once (`machine`), and then gives one entry per run with these fields.
 
@@ -107,7 +107,7 @@ Every run on the task becomes one record, starting with your own session and inc
 |---|---|---|
 | `record_id` | the record's name, usually the run folder's name | the run folder |
 | `source` | `claude_code_session`, `codex_session`, `geak_run` or `open_model_run` | how the run was made |
-| `run_dir` | the path of the run folder, starting with a named root such as `$WORK` (README, Setup); for your own session, the Claude Code project folder that holds the session file | the run folder |
+| `run_dir` | the path of the run folder, starting with a named root such as `$WORK` (README, Setup); for your own session, the Claude Code project folder that holds the session file, as `$CLAUDE_PROJECTS/<folder>` | the run folder |
 | `session`, `slice` | for your own Claude Code session, the session file, and in `slice` the uuid of your request for this work (`from_uuid`) and of your next request (`until_uuid`, not included; leave it out to keep the session to its end) | `session-requests` |
 | `task_dir` | the path of the Φ-Bench task package the run was on, with a named root; the converter reads the task's id, size, kind and scoring hardware from its `task.toml`, and the anchor from the file `task.toml` names (`tests/ref_speedup.txt` for our rows), so the sheet does not repeat them | the task package |
 | `task` | only `origin`, the dataset and its revision | the task's dataset |
@@ -129,7 +129,7 @@ The converter refuses a run, and writes nothing for it, when a field is missing,
 
 **Example.** The source run of this task is the first GEAK MoE run, stored as one successful record with 38 chats, 30 of them from a model. It is marked as having worked on a larger problem, the whole layer, because this task is one table entry of its result. Two runs of Qwen3.8-27B reached 1.143× and 1.137× against the anchor of 1.201437, so both are unsuccessful, and a third had a setup error and is invalid. The Qwen runs are described in the run sheet `specs/traces-qwen-runs-2026-11.json` and the GEAK runs in `specs/traces-geak-runs-2026-11.json`.
 
-**Files.** [`Erland/rsi-traces`](https://huggingface.co/datasets/Erland/rsi-traces) (private), and the record format in `docs/trace-records.md`.
+**Files.** [`Erland/rsi-traces`](https://huggingface.co/datasets/Erland/rsi-traces) (public), and the record format in `docs/trace-records.md`.
 
 ## Step 7. Submit for review
 

@@ -361,7 +361,8 @@ configs:
 # RSI trace records
 
 One record per run of an agent on a Φ-Bench task, labeled by the task's own verifier: successful (final reward
-above 0), unsuccessful (reward 0), invalid (not a fair attempt) or unscored. Private to the group.
+above 0), unsuccessful (reward 0), invalid (not a fair attempt) or unscored. Public by the owner's decision; raw files
+keep internal paths and node names, and never hold secrets (ADR 0009).
 
 - `viewer/chats.jsonl`: one row per chat (conversation) with its messages and its run's label, for reading in the
   viewer (generated).
@@ -1334,10 +1335,8 @@ def _hf_api(repo: str):
     except Exception as e:
         raise RecordError('this needs a Hugging Face login on this machine: run `hf auth login` with an account '
                           f'that can read (download) or write (upload) {repo}') from e
-    info = api.dataset_info(repo)
-    if not info.private:
-        raise RecordError(f'refused: {repo} is not private (ADR 0009: traces stay private)')
-    return api, account, info
+    # The dataset is public by the owner's decision (ADR 0009); its visibility is reported, not enforced.
+    return api, account, api.dataset_info(repo)
 
 
 def download(out: Path, repo: str) -> dict:
@@ -1351,12 +1350,13 @@ def download(out: Path, repo: str) -> dict:
     shutil.rmtree(out / '.cache', ignore_errors=True)
     (out / BASE_FILE).write_text(json.dumps({'repo': repo, 'sha': info.sha, 'account': account,
                                              'downloaded_at': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}) + '\n')
-    return {'account': account, 'sha': info.sha, 'records': len(list((out / 'records').glob('*/record.json')))}
+    return {'account': account, 'sha': info.sha, 'private': info.private,
+            'records': len(list((out / 'records').glob('*/record.json')))}
 
 
 def upload(out: Path, repo: str, message: str) -> dict:
-    """Upload the dataset folder to its private Hugging Face repo, then check that every local file is on Hugging Face
-    with the same content and that the repo is still private. The folder must come from `download`, and nobody may have
+    """Upload the dataset folder to its Hugging Face repo, then check that every local file is on Hugging Face with
+    the same content, and report whether the repo is public or private. The folder must come from `download`, and nobody may have
     uploaded since: index.jsonl and the viewer file are rebuilt from the local records, so an older copy would drop
     other people's records from them. Generated files of the earlier layout are removed from the repo. Needs
     huggingface_hub (run with: uv run --with huggingface_hub ...) and the machine's default Hugging Face login
@@ -1412,7 +1412,7 @@ def main(argv=None) -> int:
     d = sub.add_parser('download', help='download the dataset into a new folder, to convert your runs into')
     d.add_argument('--out', type=Path, required=True, help='a new folder')
     d.add_argument('--repo', default='Erland/rsi-traces')
-    u = sub.add_parser('upload', help='upload the dataset folder to its private Hugging Face repo and check it')
+    u = sub.add_parser('upload', help='upload the dataset folder to its Hugging Face repo and check it')
     u.add_argument('--out', type=Path, required=True, help='the trace dataset folder')
     u.add_argument('--repo', default='Erland/rsi-traces')
     u.add_argument('--message', required=True, help='the Hugging Face commit message')
@@ -1432,17 +1432,18 @@ def main(argv=None) -> int:
             return 0
         if args.cmd == 'download':
             r = download(args.out, args.repo)
-            print(f'downloaded {r["records"]} records of {args.repo} at {r["sha"][:8]} as {r["account"]} into {args.out}')
+            print(f'downloaded {r["records"]} records of {args.repo} ({"private" if r["private"] else "public"}) at '
+                  f'{r["sha"][:8]} as {r["account"]} into {args.out}')
             return 0
         if args.cmd == 'upload':
             r = upload(args.out, args.repo, args.message)
             print(f'uploaded as {r["account"]} | commit {r["commit"]} | local files {r["local"]} | on Hugging Face {r["remote"]} | missing there '
                   f'{len(r["missing_on_hf"])} | only there {len(r["only_on_hf"])} | different content '
-                  f'{len(r["hash_mismatches"])} | private {r["private"]}')
+                  f'{len(r["hash_mismatches"])} | {"private" if r["private"] else "public"}')
             problems = r['missing_on_hf'] + r['only_on_hf'] + r['hash_mismatches']
             for p in problems[:20]:
                 print('  ', p, file=sys.stderr)
-            return 2 if problems or not r['private'] else 0
+            return 2 if problems else 0
         if args.cmd == 'remessage':
             done = remessage(args.out)
             print(f'rebuilt the chats of {len(done)} records ({CHATS_LAYOUT}, {MESSAGES_FORMAT})')

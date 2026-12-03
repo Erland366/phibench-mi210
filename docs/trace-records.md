@@ -5,7 +5,7 @@
 > real runs.**
 
 The trace dataset holds one record per **run** (see [CONTEXT.md](../CONTEXT.md)): one session of an agent on one
-task, from its prompt to its end. The decisions behind it are ADR 0002 (private, apart from the tasks) and ADR 0008
+task, from its prompt to its end. The decisions behind it are ADR 0002 (kept apart from the tasks; public since 2026-12-03, ADR 0009) and ADR 0008
 (every run kept, labeled by the task's verifier).
 
 ## Sources
@@ -45,7 +45,7 @@ package says (sheet format 2, 2026-11-26; `specs/examples/run-sheet-example.json
            "invalid_reason": null, "invalid_scores": [], "notes": ""}]}
 ```
 
-Paths are written with the named roots `$RESULTS` and `$WORK`, which the converter expands from this machine's
+Paths are written with the named roots `$RESULTS`, `$WORK` and `$CLAUDE_PROJECTS`, which the converter expands from this machine's
 `specs/local-roots.json` before it reads anything (`roots.py`; README, Setup). From `task_dir` the converter reads the task's `id`, `bench` and `kind` (`task.toml` `[task]`), the anchor
 (the file `task.toml` names in `ref_speedup_source`: `tests/ref_speedup.txt` for our rows, the verifier manifest for the upstream CPU tasks; it must agree with `task.toml`'s `ref_speedup`) and `hardware.scored_on`
 (`[primary_metric] calibrated_on`, with `[environment] gpus` as the count for a GPU), and refuses a sheet entry that
@@ -226,9 +226,10 @@ itself is an event in the chat, not a turn of the task.
 
 ## Secrets and paths
 
-Raw files keep internal paths and node names, because the dataset is private (ADR 0009). Secrets are never stored:
+Raw files keep internal paths and node names, by decision, although the dataset is public (ADR 0009). Secrets are never stored:
 a raw file that holds a token, password, API key or a proxy address with credentials has only that secret blanked
-out, and `record.json` `scrub` lists the file and the change. Making traces public would need a full scrub first.
+out, and `record.json` `scrub` lists the file and the change. The secret check is the only thing between a raw file and
+the public.
 
 ## Known gaps
 

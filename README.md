@@ -55,12 +55,28 @@ cp specs/local-roots.example.json specs/local-roots.json   # then set this machi
 ```
 
 Specs and run sheets never write a machine path: they write `$RESULTS/...` (the results folder on the MI210 node
-that runs GEAK and holds the rows) and `$WORK/...` (the work folder on the machine that serves the open models and
-runs the CPU tasks). Each machine maps the names to its own folders in `specs/local-roots.json`, which git ignores
-(or in the file named by `PHIBENCH_ROOTS`). A name that is not set on the machine is refused.
+that runs GEAK and holds the rows), `$WORK/...` (the work folder on the machine that serves the open models and runs
+the CPU tasks) or `$CLAUDE_PROJECTS/...` (your own Claude Code projects folder, usually `~/.claude/projects`, for
+storing your own sessions). Set only the names your machine needs. Each machine maps the names to its own folders
+in `specs/local-roots.json`, which git ignores (or in the file named by `PHIBENCH_ROOTS`). A name that is not set
+on the machine is refused.
 
-Python 3.11 or newer, standard library only (plus `pytest` for the tests). GPU steps need an MI210 node with Enroot
-and the pinned `vllm/vllm-openai-rocm:v0.32.0` image file.
+Python 3.11 or newer, standard library only (plus `pytest` for the tests), and [`uv`](https://docs.astral.sh/uv/).
+GPU steps need an MI210 node with Enroot and the pinned `vllm/vllm-openai-rocm:v0.32.0` image file.
+
+## Getting access
+
+Everything is public to read: this repository, the rows
+([`Erland/phibench-mi210-rows`](https://huggingface.co/datasets/Erland/phibench-mi210-rows)) and the traces
+([`Erland/rsi-traces`](https://huggingface.co/datasets/Erland/rsi-traces)). Writing needs Erland (GitHub
+`Erland366`, Hugging Face `Erland`):
+
+- **Code and docs:** open a pull request against `main`, or ask to be added to the repository.
+- **Traces:** ask to be given write access to `Erland/rsi-traces`, then `hf auth login` with that account on the
+  machine you upload from. The traces are public, so store a run only if everything in its files may be published;
+  the converter refuses secrets, not paths, names or other text (ADR 0009).
+- **Tasks:** send the package, its check results and its record ids to Erland for review (SOP step 7); a contributor's
+  first tasks are reviewed before they count.
 
 ## From a GEAK run to a merged row
 
@@ -89,7 +105,7 @@ and the pinned `vllm/vllm-openai-rocm:v0.32.0` image file.
 ## From an agent run to a trace record
 
 A trace is the recorded conversation of one run of an agent on a task, kept with its label for training. The
-records live in the private Hugging Face dataset
+records live in the public Hugging Face dataset
 [`Erland/rsi-traces`](https://huggingface.co/datasets/Erland/rsi-traces); SOP step 6 ([docs/sop.md](docs/sop.md))
 says when to make one, and [docs/trace-records.md](docs/trace-records.md) describes the format.
 
@@ -115,7 +131,7 @@ says when to make one, and [docs/trace-records.md](docs/trace-records.md) descri
    package, or a file holds a secret; it never overwrites a stored record.
 4. **Upload:** with this machine's default Hugging Face login (`hf auth login` once, with an account that can write
    to the dataset). It prints the account it uploaded as, then checks every file on Hugging Face against the local
-   one, and that the dataset is still private.
+   one, and says whether the dataset is public or private.
 
    ```bash
    uv run --with huggingface_hub python -m phibench_mi210.traces upload --out <dataset folder> --message "<what changed>"

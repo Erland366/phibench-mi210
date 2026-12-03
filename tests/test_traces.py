@@ -28,7 +28,7 @@ def fake_hf(monkeypatch):
             return {'name': 'someone'}
 
         def dataset_info(self, repo):
-            return types.SimpleNamespace(private=True, sha=Api.head)
+            return types.SimpleNamespace(private=False, sha=Api.head)
 
         def upload_folder(self, **kw):
             Api.uploads.append(kw)
@@ -53,7 +53,7 @@ def test_download_notes_the_commit_and_upload_moves_it_on(tmp_path, fake_hf):
     assert traces.download(out, 'Erland/rsi-traces')['sha'] == 'aaa'
     assert not (out / '.cache').exists()
     r = traces.upload(out, 'Erland/rsi-traces', 'msg')
-    assert r['account'] == 'someone' and r['commit'] == 'bbb'
+    assert r['account'] == 'someone' and r['commit'] == 'bbb' and r['private'] is False  # a public dataset is allowed (ADR 0009)
     sent = fake_hf.uploads[-1]
     assert sent['parent_commit'] == 'aaa' and traces.BASE_FILE in sent['ignore_patterns']
     assert json.loads((out / traces.BASE_FILE).read_text())['sha'] == 'bbb'  # a second upload from here is allowed

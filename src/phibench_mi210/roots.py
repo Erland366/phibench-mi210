@@ -1,10 +1,10 @@
 """Named roots for the machine folders that specs and run sheets point into.
 
-A spec or run sheet never writes a machine path. It writes `$RESULTS/...` or `$WORK/...`, and each machine maps
-the names to its own folders in a git-ignored file, `specs/local-roots.json` (or the file named by the environment
-variable PHIBENCH_ROOTS):
+A spec or run sheet never writes a machine path. It writes `$RESULTS/...`, `$WORK/...` or `$CLAUDE_PROJECTS/...`,
+and each machine maps the names to its own folders in a git-ignored file, `specs/local-roots.json` (or the file
+named by the environment variable PHIBENCH_ROOTS):
 
-    {"RESULTS": "/path/to/results", "WORK": "/path/to/work"}
+    {"RESULTS": "/path/to/results", "WORK": "/path/to/work", "CLAUDE_PROJECTS": "/home/you/.claude/projects"}
 
 `specs/local-roots.example.json` lists the names and what each one is. A name that is not in the list, or not set on
 this machine, is refused with the file to fix; nothing falls back to a guess.
@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT_NAMES = {
     'RESULTS': 'the results folder on the MI210 node that runs GEAK and holds the rows (node 303)',
     'WORK': 'the work folder on the machine that serves the open models and runs the CPU tasks (amd_gpu)',
+    'CLAUDE_PROJECTS': "the Claude Code projects folder of the person whose session it is (usually ~/.claude/projects)",
 }
 REPO = Path(__file__).resolve().parents[2]
 NAME = re.compile(r'\$([A-Z][A-Z0-9_]*)')

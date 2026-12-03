@@ -4,8 +4,8 @@
   {
    "record_id": "2026-11-20-claude-code-m256",
    "source": "claude_code_session",
-   "run_dir": "/home/you/.claude/projects/-home-you-repo",
-   "session": "/home/you/.claude/projects/-home-you-repo/0f3c9a1e-1111-2222-3333-444455556666.jsonl",
+   "run_dir": "$CLAUDE_PROJECTS/-home-you-repo",
+   "session": "$CLAUDE_PROJECTS/-home-you-repo/0f3c9a1e-1111-2222-3333-444455556666.jsonl",
    "slice": {
     "from_uuid": "uuid of your request for this work, from session-requests",
     "until_uuid": "uuid of your next request, from session-requests; not included; leave it out to keep the session to its end"

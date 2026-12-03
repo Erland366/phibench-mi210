@@ -68,7 +68,7 @@ _Avoid_: failed (write unsuccessful), pass (ambiguous with the correctness check
 
 **Scrub check**:
 The check that a trace holds no secrets (tokens, passwords, API keys, a proxy address with credentials) before it is
-stored; internal paths and node names may stay, because the trace dataset is private (ADR 0009). A task package is
+stored; internal paths and node names may stay, by decision, although the trace dataset is public (ADR 0009). A task package is
 held to a stricter rule: it names nothing internal at all.
 
 **Wrong edit**:
