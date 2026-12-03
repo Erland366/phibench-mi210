@@ -119,9 +119,16 @@ says when to make one, and [docs/trace-records.md](docs/trace-records.md) descri
    [specs/examples/run-sheet-example.json](specs/examples/run-sheet-example.json): your own Claude Code session, an
    open model's run (Qwen Code, mini-swe-agent) or a GEAK run. The sheet names the run folder and the task package
    (`task_dir`); the task's id, size, kind, anchor and scoring hardware are read from the package, never typed again.
-3. **Convert:** one record per run. Every conversation goes to `conversation/chats/` of its record, one file per
-   chat, in the same message shape for every source; the label comes from the task's verifier or the independent
-   check, never from the agent.
+3. **Download a fresh copy** of the dataset into a new folder, right before converting. The copy notes which
+   Hugging Face commit it came from.
+
+   ```bash
+   uv run --with huggingface_hub python -m phibench_mi210.traces download --out <new dataset folder>
+   ```
+
+4. **Convert** into that copy: one record per run. Every conversation goes to `conversation/chats/` of its record,
+   one file per chat, in the same message shape for every source; the label comes from the task's verifier or the
+   independent check, never from the agent.
 
    ```bash
    uv run python -m phibench_mi210.traces convert --sheet specs/<sheet>.json --out <dataset folder>
@@ -129,9 +136,11 @@ says when to make one, and [docs/trace-records.md](docs/trace-records.md) descri
 
    It refuses a run, and writes nothing for it, when the sheet is incomplete, disagrees with the run or the task
    package, or a file holds a secret; it never overwrites a stored record.
-4. **Upload:** with this machine's default Hugging Face login (`hf auth login` once, with an account that can write
-   to the dataset). It prints the account it uploaded as, then checks every file on Hugging Face against the local
-   one, and says whether the dataset is public or private.
+5. **Upload:** with this machine's default Hugging Face login (`hf auth login` once, with an account that can write
+   to the dataset). It refuses a copy that did not come from `download`, or one that someone else uploaded after,
+   because the index it uploads would leave out their records; download again and convert into the new copy. It
+   prints the account it uploaded as, then checks every file on Hugging Face against the local one, and says whether
+   the dataset is public or private.
 
    ```bash
    uv run --with huggingface_hub python -m phibench_mi210.traces upload --out <dataset folder> --message "<what changed>"
