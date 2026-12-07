@@ -19,9 +19,19 @@ WHICH_TRACES=${1:-"erland"}
 TURN_NUMBER=${2:-5}
 CHAT=${3:-01}
 
-ERLAND_ROOT=/data/erland/results/rsi-traces/records
+# the folders come from this machine's named roots (README, Setup): RESULTS and INCOMING in specs/local-roots.json
+ROOTS_FILE=${PHIBENCH_ROOTS:-$(dirname "$0")/../specs/local-roots.json}
+root() {
+	local v
+	v=$(jq -r --arg k "$1" '.[$k] // empty' "$ROOTS_FILE" 2>/dev/null)
+	if [ -z "$v" ]; then
+		echo "$1 is not set in $ROOTS_FILE; add it (see specs/local-roots.example.json)" >&2
+		exit 1
+	fi
+	echo "$v"
+}
+
 ERLAND_RECORD=2026-11-25-qwen-code-causal-delivery-vclock-1
-ZHONGHANG_ROOT=/data/erland/incoming/prima-codex-0.1-extracted/prima-codex-system-dataset-0.1/records
 # ZHONGHANG_RECORD=2026-07-15-019f6564-f1
 ZHONGHANG_RECORD=2026-09-20-01a0bd93-f1
 
@@ -30,13 +40,13 @@ SHORTEN='walk(if type == "string" then gsub("(?<t>gAAAAA[A-Za-z0-9_=-]{40,})"; "
 [ "${RAW:-0}" = "1" ] && SHORTEN='.'
 
 if [ "$WHICH_TRACES" = "erland" ]; then
-	ROOT=$ERLAND_ROOT
+	ROOT=$(root RESULTS)/rsi-traces/records || exit 1
 	DEFAULT_RECORD=$ERLAND_RECORD
 	SUBDIR=conversation/chats
 	READ="cat"
 	EXT=jsonl
 elif [ "$WHICH_TRACES" = "zhonghang" ]; then
-	ROOT=$ZHONGHANG_ROOT
+	ROOT=$(root INCOMING)/prima-codex-0.1-extracted/prima-codex-system-dataset-0.1/records || exit 1
 	DEFAULT_RECORD=$ZHONGHANG_RECORD
 	SUBDIR=chats
 	READ="zstd -dc"

@@ -67,7 +67,7 @@ check passes. Running the sanitizer twice gives the same result as running it on
 
 - **Our own traces are sanitized too.** `Erland/rsi-traces` goes through the same sanitizer as everyone else's data
   when the datasets are combined, with its own sanitize sheet (our home folders, node names such as `auh7-...`, the
-  cluster accounts, `/data/erland`, `/vast/users/...`). This changes ADR 0009, which kept paths and node names in our
+  cluster accounts, and the folders behind `$RESULTS` and `$WORK`). This changes ADR 0009, which kept paths and node names in our
   traces: when the sanitizer is built, ADR 0009 is amended and the combined dataset no longer holds them.
 - **Repository and organization names are masked**, as `account`: `github.com/Erland366/phibench-mi210` becomes
   `github.com/[REDACTED:account]/phibench-mi210`. The repository name itself stays, so it still says which project it

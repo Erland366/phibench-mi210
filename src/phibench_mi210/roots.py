@@ -20,6 +20,7 @@ ROOT_NAMES = {
     'RESULTS': 'the results folder on the MI210 node that runs GEAK and holds the rows (node 303)',
     'WORK': 'the work folder on the machine that serves the open models and runs the CPU tasks (amd_gpu)',
     'CLAUDE_PROJECTS': "the Claude Code projects folder of the person whose session it is (usually ~/.claude/projects)",
+    'INCOMING': "the folder where other people's trace datasets are unpacked for inspection",
 }
 REPO = Path(__file__).resolve().parents[2]
 NAME = re.compile(r'\$([A-Z][A-Z0-9_]*)')

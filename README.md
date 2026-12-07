@@ -57,7 +57,8 @@ cp specs/local-roots.example.json specs/local-roots.json   # then set this machi
 Specs and run sheets never write a machine path: they write `$RESULTS/...` (the results folder on the MI210 node
 that runs GEAK and holds the rows), `$WORK/...` (the work folder on the machine that serves the open models and runs
 the CPU tasks) or `$CLAUDE_PROJECTS/...` (your own Claude Code projects folder, usually `~/.claude/projects`, for
-storing your own sessions). Set only the names your machine needs. Each machine maps the names to its own folders
+storing your own sessions), and `$INCOMING` (the folder where other people's trace datasets are unpacked for
+inspection, read by `scripts/check_samples.sh`). Set only the names your machine needs. Each machine maps the names to its own folders
 in `specs/local-roots.json`, which git ignores (or in the file named by `PHIBENCH_ROOTS`). A name that is not set
 on the machine is refused.
 
