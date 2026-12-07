@@ -14,7 +14,7 @@ task, from its prompt to its end. The decisions behind it are ADR 0002 (kept apa
 |---|---|---|
 | `claude_code_session` | the slice of a person's Claude Code session that did the work (SOP step 6) | the session JSONL slice, thinking included |
 | `geak_run` | one whole GEAK run, all its agents (ADR 0010) | every agent's Claude Code JSONL as recorded, thinking included |
-| `codex_session` | the slice of a person's Codex session (not read yet) | the session JSONL slice, reasoning removed |
+| `codex_session` | the slice of a person's Codex session (not read yet) | the session JSONL slice, reasoning included |
 | `open_model_run` | one run of an open model through a harness (Qwen Code, mini-swe-agent) | the raw model calls (`logs/agent/openai/*.json`) |
 
 Not runs, and not stored: harness tests on dummy prompts, verifier calibration runs, collided runs. A run that was
@@ -236,4 +236,5 @@ the public.
 - Size: each raw call repeats the conversation so far. The six Qwen Code runs of 2026-11-24 to 25 hold 19 to 53 MB
   of raw calls each (49 to 190 files, the largest 660 KB), about 167 MB in all, which compresses well. Where the
   dataset is stored is still to be decided.
-- Readers for a person's own Claude Code or Codex session, with the slice cutter, are not written yet.
+- The reader for a person's own Codex session is not written yet, so a Codex session is refused by name. The
+  reader for a person's own Claude Code session, with the slice cutter, is written (SOP step 6).
