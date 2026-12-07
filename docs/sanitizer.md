@@ -63,10 +63,14 @@ check passes. Running the sanitizer twice gives the same result as running it on
 - A message whose length or exact bytes mattered (a checksum of the original, a byte offset) no longer matches after
   masking; the sanitized copy gets new checksums, and the record keeps the source's checksums for reference.
 
-## Open decisions
+## Decisions (user, 2026-12-07)
 
-- Our own `Erland/rsi-traces` keeps paths and node names on purpose (ADR 0009), and the dataset is public. Whether
-  to sanitize ours too, when it is combined with others, is the owner's decision.
-- Whether repository and organization names (such as the GitHub account in `github.com/<account>/prima.cpp`) are
-  masked as `account`, or kept because the repository is public.
-- Whether private addresses (`10.x`, `192.168.x`) are masked like public ones.
+- **Our own traces are sanitized too.** `Erland/rsi-traces` goes through the same sanitizer as everyone else's data
+  when the datasets are combined, with its own sanitize sheet (our home folders, node names such as `auh7-...`, the
+  cluster accounts, `/data/erland`, `/vast/users/...`). This changes ADR 0009, which kept paths and node names in our
+  traces: when the sanitizer is built, ADR 0009 is amended and the combined dataset no longer holds them.
+- **Repository and organization names are masked**, as `account`: `github.com/Erland366/phibench-mi210` becomes
+  `github.com/[REDACTED:account]/phibench-mi210`. The repository name itself stays, so it still says which project it
+  was.
+- **Private addresses are masked** like public ones, as `ip`: `10.x.x.x`, `172.16-31.x.x`, `192.168.x.x`, and IPv6
+  addresses. Only loopback stays (rule 6).
