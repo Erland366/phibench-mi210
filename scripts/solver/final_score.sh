@@ -2,9 +2,9 @@
 # final_score.sh RUN_OUT TASK_DIR GPU : the end-of-session score of one solver run.
 #   Runs after the row's model server has stopped (submit_row.sh orders it after the server job). Under the node's
 #   GPU lock (K2_GPU_LOCK, flock -x -n): waits for the node to be quiet (QUIET=gpu: every GPU idle; QUIET=cpu:
-#   no process above 10% CPU, 3 checks 60 s apart), auto-finalizes if the solver submitted but did not finalize,
+#   no process above 10% CPU and all together at most 50%, 3 checks 60 s apart), auto-finalizes if the solver submitted but did not finalize,
 #   runs tests/test.sh (candidate mode) in the solver's own sandbox, checks the node is still quiet, and copies the
-#   sandbox's /logs to RUN_OUT/logs. A run that finds the node busy afterwards is renamed final-busy, not counted.
+#   sandbox's /logs to RUN_OUT/logs. GPU state is recorded in final/gpu-before.txt and final/gpu-after.txt. A run that finds the node busy afterwards is renamed final-busy, not counted.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 OUT=$(realpath "$1") TASK=$(realpath "$2") GPU=$3
@@ -35,13 +35,14 @@ fi
 # The image has no /tests (its Dockerfile checks that), and --writable cannot create a bind target: make the empty
 # directory now, as the upstream harness creates /tests only after the agent ends.
 run --writable "$SANDBOX" mkdir -p /tests
+gpu_snapshot "$OUT/final/gpu-before.txt"
 date -u +%FT%TZ > "$OUT/final/started"
 set +e
 run --writable --bind "$TASK/tests:/tests:ro" --env KERNELBENCH_VERIFY_MODE=candidate \
   "$SANDBOX" /app/entrypoint.sh bash /tests/test.sh > "$OUT/final/console.log" 2>&1
 code=$?
 set -e
-date -u +%FT%TZ > "$OUT/final/finished"; echo $code > "$OUT/final/exit"
+date -u +%FT%TZ > "$OUT/final/finished"; echo $code > "$OUT/final/exit"; gpu_snapshot "$OUT/final/gpu-after.txt"
 run --writable "$SANDBOX" bash -c 'tar -C / -cf - logs' | tar -C "$OUT" -xf -
 cp "$OUT/logs/verifier/reward.json" "$OUT/final/verifier/" 2>/dev/null || true
 b=$(busy); [ -z "$b" ] || { mv "$OUT/final" "$OUT/final-busy"; echo "node busy after the final score: $b; not counted" >&2; exit 5; }

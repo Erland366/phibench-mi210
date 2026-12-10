@@ -45,11 +45,23 @@ if not u or u.keys() != m.keys():
     sys.exit("rocm-smi gave no per-GPU use and memory; cannot tell whether the node is idle")
 print(" ".join(g for g in sorted(u, key=int) if int(u[g]) or int(m[g]) > 20 * 2**20))'; }
 
-busy_cpu() {  # processes above 10% CPU over 5 s (Claude Code sessions and top itself excepted)
-  top -b -n 2 -d 5 -w 512 | awk '
-    /^top -/ {frame++} frame==2 && $1 ~ /^[0-9]+$/ && $9+0 > 10 {
+# CPU quiet (2026-12-10): no process above 10% of one core over 5 s, AND all processes together at most 50% of one
+# core (a multi-process server can stay under 10% in each process). Claude Code sessions and top itself excepted.
+CPU_PROC_MAX=10 CPU_TOTAL_MAX=50
+busy_cpu() {  # what makes the node busy for a CPU timing run, one item per line; empty when quiet
+  top -b -n 2 -d 5 -w 512 | awk -v pmax=$CPU_PROC_MAX -v tmax=$CPU_TOTAL_MAX '
+    /^top -/ {frame++} frame==2 && $1 ~ /^[0-9]+$/ {
       cmd=""; for (i=12;i<=NF;i++) cmd=cmd" "$i
-      if (cmd !~ /(^| )(claude|top)( |$)/) print $1":"$9"%:"substr(cmd,2,60) }'; }
+      if (cmd ~ /(^| )(claude|top)( |$)/) next
+      total += $9
+      if ($9+0 > pmax) print $1":"$9"%:"substr(cmd,2,60) }
+    END { if (total > tmax) printf "total:%.1f%%\n", total }'; }
+
+gpu_snapshot() {  # FILE: rocm-smi use, memory and GPU processes at this moment, kept next to a timing result.
+  # A record, not a check: a failing rocm-smi is written into FILE and the run goes on.
+  { date -u +%FT%TZ
+    rocm-smi --showuse --showmeminfo vram 2>&1 || echo "rocm-smi failed: exit $?"
+    rocm-smi --showpids 2>&1 || echo "rocm-smi --showpids failed: exit $?"; } > "$1"; }
 
 busy() {  # QUIET=gpu (default) or QUIET=cpu
   case ${QUIET:-gpu} in gpu) busy_gpus ;; cpu) busy_cpu ;; *) echo "error: QUIET must be gpu or cpu" >&2; exit 2 ;; esac; }

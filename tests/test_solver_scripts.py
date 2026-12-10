@@ -91,3 +91,44 @@ def test_recorded_anchor_is_the_median_of_its_runs():
 def test_qwen_code_lock_pins_the_version_the_runs_used():
     lock = json.loads((SOLVER / 'qwen-code' / 'package-lock.json').read_text())
     assert lock['packages']['node_modules/@qwen-code/qwen-code']['version'] == '0.28.4'
+
+
+FAKE_TOP = '''#!/bin/bash
+for f in 1 2; do
+  echo "top - 10:00:0$f up 1 day"
+  echo "  PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ COMMAND"
+  echo "  101 u 20 0 1 1 1 S $A 0.0 0:01 python serve.py"
+  echo "  102 u 20 0 1 1 1 S $B 0.0 0:01 python worker.py"
+  echo "  103 u 20 0 1 1 1 S 90.0 0.0 0:01 claude"
+done
+'''
+
+
+@pytest.mark.parametrize('a,b,want', [('2.0', '3.0', ''), ('12.0', '1.0', '101:12.0%'),
+                                      ('9.0', '9.0', ''), ('9.5', '9.5', '')])
+def test_cpu_check_per_process(work, tmp_path, a, b, want):
+    (tmp_path / 'bin').mkdir(exist_ok=True)
+    (tmp_path / 'bin' / 'top').write_text(FAKE_TOP); (tmp_path / 'bin' / 'top').chmod(0o755)
+    out = bash(f'source {SOLVER}/lib.sh; busy_cpu', {**work, 'PATH': f"{tmp_path / 'bin'}:{os.environ['PATH']}", 'A': a, 'B': b})
+    assert out.returncode == 0, out.stderr
+    assert (out.stdout.split(':python')[0] if want else out.stdout.strip()) == want
+
+
+def test_cpu_check_counts_the_total_of_small_processes(work, tmp_path):
+    (tmp_path / 'bin').mkdir()
+    (tmp_path / 'bin' / 'top').write_text(FAKE_TOP.replace('done', '  for p in $(seq 200 209); do echo "  $p u 20 0 1 1 1 S 8.0 0.0 0:01 vllm"; done\ndone'))
+    (tmp_path / 'bin' / 'top').chmod(0o755)
+    out = bash(f'source {SOLVER}/lib.sh; busy_cpu', {**work, 'PATH': f"{tmp_path / 'bin'}:{os.environ['PATH']}", 'A': '1.0', 'B': '1.0'})
+    assert out.stdout.strip() == 'total:82.0%'   # ten processes at 8% each, none above 10%; claude not counted
+
+
+def test_gpu_snapshot_records_and_never_stops_a_run(work, tmp_path):
+    (tmp_path / 'bin').mkdir()
+    (tmp_path / 'bin' / 'rocm-smi').write_text('#!/bin/bash\necho "GPU[0] : GPU use (%): 0"; exit 3\n')
+    (tmp_path / 'bin' / 'rocm-smi').chmod(0o755)
+    snap = tmp_path / 'gpu.txt'
+    out = bash(f'set -e; source {SOLVER}/lib.sh; gpu_snapshot {snap}; echo goes-on',
+               {**work, 'PATH': f"{tmp_path / 'bin'}:{os.environ['PATH']}"})
+    assert out.stdout.strip() == 'goes-on'
+    text = snap.read_text()
+    assert 'GPU use' in text and 'rocm-smi failed: exit 3' in text and 'rocm-smi --showpids failed' in text

@@ -101,9 +101,12 @@ time would collide on the lock; the second fails with exit 75.
 - **The node's GPU lock.** `calibrate_cpu.sh`, `score_cpu_once.sh` and `final_score.sh` hold `K2_GPU_LOCK` with
   `flock -x -n` while they run. A held lock is an error (exit 75), not a wait.
 - **The whole-node idle check.** Before and after each timing run: every GPU idle (rocm-smi), or for CPU-lane tasks
-  no process above 10% CPU (3 checks 60 s apart before). The CPU check does not look at the GPUs: a CPU-lane timing
-  run can go ahead while another job's server holds GPUs, if that server stays under 10% CPU. That is the protocol
-  the 2026-11-25 rows ran under. A run that finds the node busy afterwards is renamed
+  no process above 10% of one core and, since 2026-12-10, all processes together at most 50% of one core (3 checks
+  60 s apart before). The total closes a gap: a server with several worker processes could stay under 10% in each.
+  The CPU check does not require idle GPUs, because on a shared node another project's GPUs may be busy all day; the
+  rows of 2026-11-25 ran under the per-process check alone. Plans for new rows state which check they run under.
+- **GPU state, recorded.** Each timing run keeps `gpu-before.txt` and `gpu-after.txt` (rocm-smi use, memory and GPU
+  processes) next to its result, so a number can later be checked against what else ran on the node. A run that finds the node busy afterwards is renamed
   `*-busy` and not counted.
 - **Exclusive jobs.** `SHORT-calib` and `SHORT-final` are `--exclusive`, so the queue starts nothing else of its own
   beside them. This only covers the queue's own jobs; the two checks above cover everything else.
