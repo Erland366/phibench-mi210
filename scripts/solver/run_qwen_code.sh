@@ -6,12 +6,13 @@
 #   (OpenAI-compatible, 127.0.0.1:8000, model qwen3.8-27b). The sandbox is kept for scripts/solver/final_score.sh.
 #   Records: OUT/stream.jsonl (Qwen Code's stream-json output), and in the sandbox /logs/agent/ (chat recording,
 #   raw OpenAI request/response logs with the thinking), copied to OUT/logs by final_score.sh.
-#   GPU: the HIP device the task may use, or -1 for a CPU-lane task. PORT: the model server's port (default 8000).
+#   GPU: the HIP device the task may use, or -1 for a CPU-lane task. PORT: the model server's port (default 8000;
+#   submit_row.sh reads it from the server's ready file).
 #   Test knobs (not for scored runs): CONTEXT_WINDOW (default 131072), PROMPT_FILE (default: the task prompt).
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 SIF=$(realpath "$1") TASK=$(realpath "$2") OUT=$3 GPU=$4 WALL=${5:-14400} PORT=${PORT:-8000}
-ROOT=/tmp/phibench-agent-$(id -u)/$(basename "$OUT")
+ROOT=$SCRATCH/sandboxes/$(basename "$OUT")
 [ ! -e "$OUT" ] || { echo "$OUT exists" >&2; exit 4; }
 [ ! -e "$ROOT" ] || { echo "$ROOT exists" >&2; exit 4; }
 mkdir -p "$OUT" "$ROOT/container-tmp"; OUT=$(realpath "$OUT")

@@ -21,6 +21,7 @@ ROOT_NAMES = {
     'WORK': 'the work folder on the machine that serves the open models and runs the CPU tasks (amd_gpu)',
     'CLAUDE_PROJECTS': "the Claude Code projects folder of the person whose session it is (usually ~/.claude/projects)",
     'INCOMING': "the folder where other people's trace datasets are unpacked for inspection",
+    'SCRATCH': 'a large local disk for solver sandboxes and Apptainer temporary files and cache (not the root disk)',
 }
 REPO = Path(__file__).resolve().parents[2]
 NAME = re.compile(r'\$([A-Z][A-Z0-9_]*)')

@@ -2,5 +2,6 @@
  "RESULTS": "/path/to/results: the results folder on the MI210 node that runs GEAK and holds the rows",
  "WORK": "/path/to/work: the work folder on the machine that serves the open models and runs the CPU tasks",
  "CLAUDE_PROJECTS": "/home/you/.claude/projects: your Claude Code projects folder, for storing your own sessions",
- "INCOMING": "/path/to/incoming: the folder where other people's trace datasets are unpacked for inspection"
+ "INCOMING": "/path/to/incoming: the folder where other people's trace datasets are unpacked for inspection",
+ "SCRATCH": "/path/to/scratch: a large local disk for solver sandboxes and Apptainer temporary files and cache"
 }

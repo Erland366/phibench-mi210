@@ -19,8 +19,8 @@ def bash(script: str, env: dict) -> subprocess.CompletedProcess:
 @pytest.fixture
 def work(tmp_path):
     f = tmp_path / 'roots.json'
-    f.write_text(json.dumps({'WORK': str(tmp_path / 'work')}))
-    return {'PHIBENCH_ROOTS': str(f), 'WORK_DIR': str(tmp_path / 'work')}
+    f.write_text(json.dumps({'WORK': str(tmp_path / 'work'), 'SCRATCH': str(tmp_path / 'scratch')}))
+    return {'PHIBENCH_ROOTS': str(f), 'WORK_DIR': str(tmp_path / 'work'), 'SCRATCH_DIR': str(tmp_path / 'scratch')}
 
 
 @pytest.mark.parametrize('script', sorted(p.name for p in SOLVER.glob('*.sh')))
@@ -35,10 +35,21 @@ def test_no_script_names_a_lock_file_or_a_gpu_list():
         assert '4,5,6,7' not in text, f'{p.name}: GPUs come from the pool (HIP_VISIBLE_DEVICES)'
 
 
-def test_lib_takes_its_folders_from_the_work_root(work):
-    out = bash(f'source {SOLVER}/lib.sh; echo "$SOLVER_HOME|$AGENTS"', work)
+def test_lib_takes_its_folders_from_the_named_roots(work):
+    env = {k: v for k, v in os.environ.items() if not k.startswith('APPTAINER_')}
+    out = subprocess.run(['bash', '-c', f'source {SOLVER}/lib.sh; echo "$SOLVER_HOME|$AGENTS|$APPTAINER_TMPDIR|$APPTAINER_CACHEDIR"'],
+                         capture_output=True, text=True, env={**env, **work}, cwd=REPO)
     assert out.returncode == 0, out.stderr
-    assert out.stdout.strip() == f"{work['WORK_DIR']}/phibench-apptainer|{work['WORK_DIR']}/agents"
+    w, s = work['WORK_DIR'], work['SCRATCH_DIR']
+    assert out.stdout.strip() == f'{w}/phibench-apptainer|{w}/agents|{s}/apptainer-tmp|{s}/apptainer-cache'
+
+
+def test_no_script_writes_large_files_to_tmp():
+    # the root disk can be small (303: 60 GB free); sandboxes and Apptainer's files go to $SCRATCH
+    for p in SOLVER.glob('*.sh'):
+        for line in p.read_text().splitlines():
+            if '/tmp/' in line and not line.lstrip().startswith('#'):
+                assert 'mktemp' in line, f'{p.name}: {line.strip()}'
 
 
 def test_lib_refuses_a_machine_without_work(tmp_path):

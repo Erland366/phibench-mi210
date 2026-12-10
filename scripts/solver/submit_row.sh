@@ -67,7 +67,7 @@ else
 fi
 sub --name "$SHORT-serve" --gpus 4 --after "ok:$SHORT-anchor" -- "bash $S/serve_qwen.sh $(q "$SRV")"
 sub --name "$SHORT-solve" --gpus 0 --after "ok:$SHORT-anchor,$SRV/server.ready" -- \
-  "PROMPT_FILE=$(q "$L/instruction.md") bash $S/run_qwen_code.sh $(q "$SOLVER_HOME/images/$NAME-epyc9334.sif") $(q "$L") $(q "$R") -1 $(q "$WALL")"
+  "PORT=\$(cat $(q "$SRV/server.ready")) PROMPT_FILE=$(q "$L/instruction.md") bash $S/run_qwen_code.sh $(q "$SOLVER_HOME/images/$NAME-epyc9334.sif") $(q "$L") $(q "$R") -1 $(q "$WALL")"
 sub --name "$SHORT-stop" --gpus 0 --after "done:$SHORT-solve" -- "touch $(q "$SRV/server.stop")"
 sub --name "$SHORT-final" --gpus 0 --exclusive --after "done:$SHORT-serve,done:$SHORT-solve" -- \
   "$env_lock QUIET=cpu bash $S/final_score.sh $(q "$R") $(q "$L") -1"

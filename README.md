@@ -61,7 +61,8 @@ Specs and run sheets never write a machine path: they write `$RESULTS/...` (the 
 that runs GEAK and holds the rows), `$WORK/...` (the work folder on the machine that serves the open models and runs
 the CPU tasks) or `$CLAUDE_PROJECTS/...` (your own Claude Code projects folder, usually `~/.claude/projects`, for
 storing your own sessions), and `$INCOMING` (the folder where other people's trace datasets are unpacked for
-inspection, read by `scripts/check_samples.sh`). Set only the names your machine needs. Each machine maps the names to its own folders
+inspection, read by `scripts/check_samples.sh`), and `$SCRATCH` (a large local disk for solver sandboxes and
+Apptainer's temporary files and cache; see [docs/solver-pipeline.md](docs/solver-pipeline.md)). Set only the names your machine needs. Each machine maps the names to its own folders
 in `specs/local-roots.json`, which git ignores (or in the file named by `PHIBENCH_ROOTS`). A name that is not set
 on the machine is refused.
 

@@ -3,7 +3,9 @@
 # Folders (none is written in a script; all come from the named root $WORK, see src/phibench_mi210/roots.py):
 #   $SOLVER_HOME = $WORK/phibench-apptainer   images/, defs/, models/, cache/, upstream/, local/, runs/, logs/
 #   $AGENTS      = $WORK/agents               Node, Qwen Code and the libatomic copy, mounted at /opt/agent
-# scripts/solver/fetch_assets.sh fills both on a new machine.
+#   $SCRATCH (root)                           solver sandboxes (sandboxes/), Apptainer's temporary files and cache;
+#                                             a large local disk, not the root disk (an unpacked task image is GBs)
+# scripts/solver/fetch_assets.sh fills $SOLVER_HOME and $AGENTS on a new machine.
 #
 # Timing runs need the whole node quiet (CLAUDE.md rule 3): every GPU idle (busy_gpus), and for CPU-lane tasks no
 # process above 10% CPU (busy_cpu). They hold the node's GPU lock, named by K2_GPU_LOCK, taken with `flock -x -n`:
@@ -11,9 +13,14 @@
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 WORK=$(python3 -I "$REPO/src/phibench_mi210/roots.py" WORK) || {
   echo "error: \$WORK is not set on this machine (see specs/local-roots.example.json)" >&2; exit 1; }
+SCRATCH=$(python3 -I "$REPO/src/phibench_mi210/roots.py" SCRATCH) || {
+  echo "error: \$SCRATCH is not set on this machine (see specs/local-roots.example.json)" >&2; exit 1; }
 SOLVER_HOME=$WORK/phibench-apptainer
 AGENTS=$WORK/agents
-export REPO WORK SOLVER_HOME AGENTS
+# Apptainer's pulls and builds write GBs to APPTAINER_TMPDIR (default /tmp) and APPTAINER_CACHEDIR (default ~)
+export APPTAINER_TMPDIR=${APPTAINER_TMPDIR:-$SCRATCH/apptainer-tmp} APPTAINER_CACHEDIR=${APPTAINER_CACHEDIR:-$SCRATCH/apptainer-cache}
+mkdir -p "$APPTAINER_TMPDIR" "$APPTAINER_CACHEDIR"
+export REPO WORK SCRATCH SOLVER_HOME AGENTS
 
 ts() { echo "[$(date -u +%FT%TZ)] $*"; }
 

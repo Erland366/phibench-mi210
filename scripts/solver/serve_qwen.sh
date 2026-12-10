@@ -8,16 +8,18 @@
 #   server.ready is removed on every exit, so a later job cannot start against a dead server.
 #   TRITON_ATTN: the default ROCM_ATTN decodes at 5 tok/s at 50k context on MI210, TRITON_ATTN at 41 (2026-11-24).
 #   Extra vLLM arguments: VLLM_EXTRA_ARGS. The server answers OpenAI-style requests on 127.0.0.1:PORT/v1 as model
-#   "qwen3.8-27b" (PORT default 8000).
+#   "qwen3.8-27b". PORT default: 8000 + the first GPU index, so two runners on one node do not collide; the port
+#   is written into server.ready.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
-RUN=$1 PORT=${2:-8000}
+RUN=$1
 GPUS=${HIP_VISIBLE_DEVICES:?run this as a pool job: HIP_VISIBLE_DEVICES names its GPUs}
+PORT=${2:-$((8000 + ${GPUS%%,*}))}
 SIF=$SOLVER_HOME/images/vllm-openai-rocm-v0.32.0.sif
 MODEL=$SOLVER_HOME/models/Qwen3.8-27B
 CACHE=$SOLVER_HOME/cache/vllm-serve
 TP=$(awk -F, '{print NF}' <<<"$GPUS")
-TMPD=/tmp/phibench-vllm-tmp-$(id -u)-$PORT
+TMPD=$SCRATCH/vllm-tmp-$PORT
 mkdir -p "$RUN" "$CACHE" "$TMPD"
 RUN=$(realpath "$RUN")
 [ ! -e "$RUN/server.stop" ] || { echo "error: $RUN/server.stop exists from an earlier run; remove it first" >&2; exit 4; }

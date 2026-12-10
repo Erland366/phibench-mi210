@@ -31,7 +31,20 @@ Nothing in the scripts names a machine folder. `scripts/solver/lib.sh` reads the
 | `$WORK/phibench-apptainer/runs/` | calibration runs, solver runs, server logs |
 | `$WORK/agents/` | Node 26.12.1, its rpath copy, `lib-bookworm/libatomic.so.1`, Qwen Code 0.28.4 |
 
-Put `$WORK` on a large local disk (on 303: under `/data`, which has the room; `/` does not).
+and from the named root `$SCRATCH`, a large local disk:
+
+| Folder | Holds |
+|---|---|
+| `$SCRATCH/sandboxes/RUN` | each solver run's writable sandbox (an unpacked task image, several GB) and its `/tmp` |
+| `$SCRATCH/apptainer-tmp`, `$SCRATCH/apptainer-cache` | Apptainer's temporary files and cache for pulls and builds (`APPTAINER_TMPDIR`, `APPTAINER_CACHEDIR`, unless already set) |
+| `$SCRATCH/vllm-tmp-PORT` | the model server's `/tmp` |
+
+Put both on large disks, not the root disk: on 303 `/`, `/tmp` and `/home` share 60 GB, and `/data` has the room.
+On auh7-1b-gpu-219, `$SCRATCH` is on local disk, where the 2026-11-25 sandboxes were, and `$WORK` on `/vast`.
+
+A sandbox stays after its run: `final_score.sh` scores in it, and the trace conversion reads its `/logs`, copied
+to the run folder by `final_score.sh`. Remove `$SCRATCH/sandboxes/RUN` by hand once the run's final score is in the
+experiment log and its records are stored.
 
 ## Setting up a new node
 
@@ -71,8 +84,8 @@ bash tools/pool.sh status
 | `SHORT-build` | 0 | `--after COND`, if given | writes `defs/NAME.def` and builds `images/NAME.sif`, if missing |
 | `SHORT-calib` | 0, exclusive | build | noop, negative, oracle ×5, solve (`calibrate_cpu.sh`) |
 | `SHORT-anchor` | 0 | calib | pass marks, local anchor copy, `images/NAME-epyc9334.sif` |
-| `SHORT-serve` | 4 | anchor | vLLM on the job's GPUs; writes `server.ready`, stops on `server.stop` |
-| `SHORT-solve` | 0 | anchor and `server.ready` | the Qwen Code session, `WALL_S` seconds |
+| `SHORT-serve` | 4 | anchor | vLLM on the job's GPUs, port 8000 + the first GPU's index; writes the port into `server.ready`, stops on `server.stop` |
+| `SHORT-solve` | 0 | anchor and `server.ready` | the Qwen Code session, `WALL_S` seconds, against the port in `server.ready` |
 | `SHORT-stop` | 0 | solve ends, either way | writes `server.stop` |
 | `SHORT-final` | 0, exclusive | serve and solve end | the end-of-session score (`final_score.sh`, `QUIET=cpu`) |
 
@@ -88,7 +101,9 @@ time would collide on the lock; the second fails with exit 75.
 - **The node's GPU lock.** `calibrate_cpu.sh`, `score_cpu_once.sh` and `final_score.sh` hold `K2_GPU_LOCK` with
   `flock -x -n` while they run. A held lock is an error (exit 75), not a wait.
 - **The whole-node idle check.** Before and after each timing run: every GPU idle (rocm-smi), or for CPU-lane tasks
-  no process above 10% CPU (3 checks 60 s apart before). A run that finds the node busy afterwards is renamed
+  no process above 10% CPU (3 checks 60 s apart before). The CPU check does not look at the GPUs: a CPU-lane timing
+  run can go ahead while another job's server holds GPUs, if that server stays under 10% CPU. That is the protocol
+  the 2026-11-25 rows ran under. A run that finds the node busy afterwards is renamed
   `*-busy` and not counted.
 - **Exclusive jobs.** `SHORT-calib` and `SHORT-final` are `--exclusive`, so the queue starts nothing else of its own
   beside them. This only covers the queue's own jobs; the two checks above cover everything else.
