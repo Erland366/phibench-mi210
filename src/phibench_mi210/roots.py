@@ -1,6 +1,6 @@
 """Named roots for the machine folders that specs and run sheets point into.
 
-A spec or run sheet never writes a machine path. It writes `$RESULTS/...`, `$WORK/...` or `$CLAUDE_PROJECTS/...`,
+A spec, run sheet or script never writes a machine path. It writes `$RESULTS/...`, `$WORK/...` or `$CLAUDE_PROJECTS/...`,
 and each machine maps the names to its own folders in a git-ignored file, `specs/local-roots.json` (or the file
 named by the environment variable PHIBENCH_ROOTS):
 
@@ -65,3 +65,22 @@ def expand(obj, roots: dict[str, str] | None = None):
             raise RootError(f'${name} in {obj!r} is not set on this machine; add it to {roots_file()}')
         return table[name].rstrip('/')
     return NAME.sub(one, obj)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`python -m phibench_mi210.roots NAME`: print this machine's folder for one root (for shell scripts)."""
+    import sys
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print('usage: python -m phibench_mi210.roots NAME', file=sys.stderr)
+        return 2
+    try:
+        print(expand(f'${args[0]}'))
+    except RootError as e:
+        print(f'error: {e}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

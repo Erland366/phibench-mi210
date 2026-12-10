@@ -1,0 +1,76 @@
+{
+  "_about": "Local anchors measured on auh7 (AMD EPYC 9334), 2026-11-25: the 5 oracle speedups of each task's calibration run (plans specs/calibration-*-2026-11-25.json; numbers also in docs/experiment-log.md). anchor_local.py NAME --record rebuilds local/NAME-epyc9334 from these on a node with the same CPU.",
+  "upstream_revision": "3bcefac184b72ebf4d9cbf12fd543fd0d9aa232d",
+  "tasks": {
+    "wro-vllm-v1-priority-request-queue": {
+      "cpu": "AMD EPYC 9334",
+      "oracle_speedups": [
+        316.267335,
+        319.510184,
+        322.071786,
+        323.365141,
+        328.048901
+      ],
+      "anchor": 322.071786,
+      "upstream_anchor": 312.0,
+      "plan": "specs/calibration-wro-vllm-pq-2026-11-25.json",
+      "patch_subdir": ""
+    },
+    "wro-llamacpp-simd-q5k": {
+      "cpu": "AMD EPYC 9334",
+      "oracle_speedups": [
+        2.588867,
+        2.595194,
+        2.600214,
+        2.602713,
+        2.604461
+      ],
+      "anchor": 2.600214,
+      "upstream_anchor": 11.53,
+      "plan": "specs/calibration-wro-llamacpp-q5k-2026-11-25.json",
+      "patch_subdir": "tests"
+    },
+    "wro-causal-delivery-vclock-coupled": {
+      "cpu": "AMD EPYC 9334",
+      "oracle_speedups": [
+        175.443802,
+        175.908397,
+        175.955891,
+        177.068082,
+        177.094904
+      ],
+      "anchor": 175.955891,
+      "upstream_anchor": 187.500717,
+      "plan": "specs/calibration-causal-delivery-vclock-2026-11-25.json",
+      "patch_subdir": ""
+    },
+    "wro-memory-accounting-sim-coupled": {
+      "cpu": "AMD EPYC 9334",
+      "oracle_speedups": [
+        1081.68331,
+        1107.204677,
+        1122.234676,
+        1130.410834,
+        1161.846992
+      ],
+      "anchor": 1122.234676,
+      "upstream_anchor": 1344.398352,
+      "plan": "specs/calibration-memory-accounting-sim-2026-11-25.json",
+      "patch_subdir": ""
+    },
+    "wro-secure-agg-shamir-committee-coupled": {
+      "cpu": "AMD EPYC 9334",
+      "oracle_speedups": [
+        49.749164,
+        50.246781,
+        50.271535,
+        50.590443,
+        51.067651
+      ],
+      "anchor": 50.271535,
+      "upstream_anchor": 57.658178,
+      "plan": "specs/calibration-secure-agg-shamir-committee-2026-11-25.json",
+      "patch_subdir": ""
+    }
+  }
+}

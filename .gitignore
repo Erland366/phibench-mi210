@@ -5,3 +5,5 @@ __pycache__/
 slides/
 specs/local-roots.json
 *.swp
+.pool/
+/containers/.build-cache/

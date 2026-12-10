@@ -35,6 +35,9 @@ src/phibench_mi210/
                    or the independent check; session-requests, convert, upload (see below)
   templates/       package templates; vendored/ holds byte copies of upstream files (NOTICE.md);
                    run_task.py is upstream's runner with AMD GPU support, run_task-amd.patch the change
+scripts/solver/    an open model (Qwen3.8-27B on vLLM) solving a task with Qwen Code, queued as GPU-pool jobs; setup
+                   of a new node (fetch_assets.sh, fetch_task.py); see docs/solver-pipeline.md
+tools/             gpu-pool's job queue (pool.sh), pinned copy; version in tools/gpu-pool.version
 specs/             per task: spec.json and instruction.md (the solver's prompt); frozen plans; premerge-review.json;
                    run sheets for traces (traces-*.json, and examples/run-sheet-example.json)
 tests/             CPU-only tests
@@ -63,7 +66,8 @@ in `specs/local-roots.json`, which git ignores (or in the file named by `PHIBENC
 on the machine is refused.
 
 Python 3.11 or newer, standard library only (plus `pytest` for the tests), and [`uv`](https://docs.astral.sh/uv/).
-GPU steps need an MI210 node with Enroot and the pinned `vllm/vllm-openai-rocm:v0.32.0` image file.
+GPU steps need an MI210 node with Enroot and the pinned `vllm/vllm-openai-rocm:v0.32.0` image file. Solver runs
+need Apptainer; set a node up for them with [docs/solver-pipeline.md](docs/solver-pipeline.md).
 
 ## Getting access
 
