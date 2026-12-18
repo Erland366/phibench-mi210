@@ -7,3 +7,5 @@ specs/local-roots.json
 *.swp
 .pool/
 /containers/.build-cache/
+/containers/*.sif.partial
+/containers/*.sif.build.txt
